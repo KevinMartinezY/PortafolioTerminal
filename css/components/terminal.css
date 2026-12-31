@@ -1,0 +1,188 @@
+/* La portada queda detrás; la ventana y los comandos viven en esta capa. */
+#app.terminal-open > header,
+#app.terminal-open > #home {
+  visibility: hidden;
+}
+
+#terminal-overlay[hidden] {
+  display: none !important;
+}
+
+#terminal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 32px 4vw;
+  pointer-events: none;
+}
+
+.terminal-window {
+  width: min(78vw, 960px);
+  pointer-events: auto;
+}
+
+.terminal-titlebar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 98%;
+  min-height: 42px;
+  margin: 0 auto 18px;
+  padding: 4px 14px;
+  border: 2px solid #aaa;
+  border-radius: 18px / 9px;
+  color: var(--texto);
+}
+
+.terminal-logo {
+  width: 24px;
+  height: 28px;
+  color: var(--texto);
+}
+
+.terminal-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.terminal-control {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 2px solid #aaa;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--texto);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.terminal-control:focus-visible,
+.terminal-directory:focus-visible {
+  outline: 2px solid var(--borde);
+  outline-offset: 3px;
+}
+
+.terminal-screen {
+  display: flex;
+  flex-direction: column;
+  height: min(52vh, 480px);
+  min-height: 280px;
+  padding: 38px 26px;
+  overflow-y: auto;
+  border: 2px solid #aaa;
+  border-radius: clamp(42px, 9vw, 72px);
+  background: #000;
+  color: var(--texto-suave);
+  font-family: Consolas, "Courier New", monospace;
+  font-size: 14px;
+}
+
+.terminal-line {
+  margin: 0 0 10px;
+  white-space: pre-wrap;
+}
+
+.terminal-welcome {
+  margin-bottom: 14px;
+}
+
+.terminal-command {
+  color: var(--texto);
+}
+
+.terminal-listing {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  margin: 0 0 10px;
+}
+
+.terminal-entry {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--texto-suave);
+  font: inherit;
+}
+
+.terminal-directory {
+  color: var(--texto);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.terminal-prompt {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0;
+  color: var(--texto);
+}
+
+.terminal-prompt-label {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+.terminal-prompt input {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--texto);
+  caret-color: var(--verde);
+  font: inherit;
+}
+
+.terminal-window.is-maximized {
+  width: calc(100vw - 32px);
+}
+
+.terminal-window.is-maximized .terminal-screen {
+  height: calc(100vh - 128px);
+  max-height: none;
+}
+
+@media (max-width: 575.98px) {
+  #terminal-overlay {
+    padding: 16px;
+  }
+
+  .terminal-window {
+    width: 100%;
+  }
+
+  .terminal-titlebar {
+    min-height: 38px;
+    margin-bottom: 14px;
+  }
+
+  .terminal-screen {
+    height: min(54vh, 420px);
+    min-height: 220px;
+    padding: 24px 18px;
+    border-radius: 36px;
+    font-size: 12px;
+  }
+
+  .terminal-prompt {
+    flex-wrap: wrap;
+  }
+
+  .terminal-prompt input {
+    flex-basis: 110px;
+    font-size: 16px;
+  }
+}

@@ -1,0 +1,123 @@
+/* Portada: retrato, nombre y rol comparten eje; la flecha no ocupa espacio. */
+#home {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: none;
+  min-height: 100vh;
+  text-align: center;
+}
+
+#home > div:first-child {
+  position: relative !important;
+  display: block !important;
+  flex: 0 0 160px;
+  width: 160px;
+  height: 160px;
+}
+
+#home > div:first-child > .terminal-trigger {
+  display: block;
+  width: 160px;
+  height: 160px;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+}
+
+#home > div:first-child > .terminal-trigger img {
+  display: block;
+  width: 160px;
+  height: 160px;
+  max-width: none;
+  border-radius: 50%;
+  object-fit: cover;
+  font-size: 0;
+}
+
+.terminal-trigger:focus-visible {
+  outline: 2px solid var(--borde);
+  outline-offset: 5px;
+}
+
+/* Nota y trazo se anclan al retrato sin participar en el centrado. */
+#home > div:first-child > div {
+  position: absolute !important;
+  top: 0;
+  right: calc(100% + 35px);
+}
+
+#home > div:first-child > div > span {
+  top: 116px;
+  left: 4px;
+  transform: rotate(-48deg);
+  transform-origin: left center;
+  white-space: nowrap;
+  font-family: Georgia, serif;
+  font-size: 12px;
+}
+
+#home > div:first-child > div > svg {
+  top: 65px;
+  right: 0 !important;
+  bottom: auto !important;
+}
+
+#home > h1 {
+  width: 100%;
+  margin-right: 0;
+  margin-left: 0;
+  text-align: center;
+  font-size: 1.75rem;
+}
+
+#home > p {
+  width: 100%;
+  margin-right: 0;
+  margin-left: 0;
+  text-align: center;
+  font-size: 1.25rem !important;
+}
+
+@media (max-width: 575.98px) {
+  #home > div:first-child {
+    flex-basis: 136px;
+    width: 136px;
+    height: 136px;
+  }
+
+  #home > div:first-child > .terminal-trigger,
+  #home > div:first-child > .terminal-trigger img {
+    width: 136px;
+    height: 136px;
+  }
+
+  /* La nota y la flecha se compactan junto al círculo sin desplazarlo. */
+  #home > div:first-child > div {
+    top: 0;
+    right: auto;
+    left: calc(80px - 50vw);
+    width: 150px !important;
+    height: 130px !important;
+  }
+
+  #home > div:first-child > div > span {
+    top: 110px;
+    left: 0;
+    font-size: 10px;
+  }
+
+  #home > div:first-child > div > svg {
+    top: 35px;
+    right: auto !important;
+    left: 0;
+    width: 90px;
+    height: auto;
+  }
+}
