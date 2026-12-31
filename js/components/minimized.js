@@ -1,6 +1,7 @@
 const STORAGE_KEY = "portafolio:minimized-windows:v1";
 const STORAGE_VERSION = 1;
 const restoreTypes = new Set(["terminal", "portfolio"]);
+const desktopDirectories = new Set(["programacion", "ciberseguridad", "redes", "no-abrir"]);
 
 function normalizeItem(item) {
   if (
@@ -24,17 +25,29 @@ function normalizeItem(item) {
   if (
     !/^portfolio-\d+$/.test(item.id) ||
     typeof item.contentKey !== "string" ||
-    !/^(section:(work|about|contact)|project:[a-z0-9-]+)$/.test(item.contentKey)
+    !/^(section:(work|about|contact|env|version|music)|project:[a-z0-9-]+)$/.test(item.contentKey) ||
+    (item.origin !== undefined && !["home", "terminal", "desktop"].includes(item.origin)) ||
+    (
+      item.directory !== undefined &&
+      (
+        item.contentKey !== "section:work" ||
+        (item.directory !== "" && !desktopDirectories.has(item.directory))
+      )
+    )
   ) {
     return null;
   }
 
+  const title = item.contentKey === "section:work" ? "Escritorio" : item.title;
+
   return {
     id: item.id,
-    title: item.title,
+    title,
     type: item.type,
     contentKey: item.contentKey,
-    maximized: item.maximized
+    origin: item.origin || "desktop",
+    maximized: item.maximized,
+    ...(item.directory ? { directory: item.directory } : {})
   };
 }
 
@@ -71,7 +84,11 @@ function readSavedItems() {
     items.push(item);
   });
 
-  const needsSave = items.length !== saved.items.length;
+  const needsSave = items.length !== saved.items.length ||
+    items.some((item, index) =>
+      item.title !== saved.items[index]?.title ||
+      item.origin !== saved.items[index]?.origin
+    );
   if (needsSave) {
     console.warn("Se descartaron pestañas minimizadas inválidas o repetidas.");
   }

@@ -6,7 +6,7 @@ export function renderNavbar() {
       <nav aria-label="Navegación principal">
         <ul class="list-unstyled d-flex align-items-center gap-3 gap-md-4 mb-0">
           <li><a class="text-white text-decoration-none" href="#" data-open-cv>CV</a></li>
-          <li><a class="text-white text-decoration-none" href="#work" data-open-window="work">Proyectos</a></li>
+          <li><a class="text-white text-decoration-none" href="#escritorio" data-open-window="work">Escritorio</a></li>
           <li><a class="text-white text-decoration-none" href="#about" data-open-window="about">Sobre mí</a></li>
           <li><a class="text-white text-decoration-none" href="#contact" data-open-window="contact">Contacto</a></li>
         </ul>

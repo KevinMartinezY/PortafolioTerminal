@@ -1,7 +1,9 @@
-import { projectData, windowData } from "../data/portfolio.js";
+import { desktopEntries, directoryEntries, projectData, windowData } from "../data/portfolio.js";
 import { animateWindowIn, animateWindowOut } from "../animations.js";
 
-const directories = ["programacion", "ciberseguridad", "redes"];
+const directories = desktopEntries
+  .filter((entry) => entry.type === "directory")
+  .map(({ name }) => name);
 const welcomeMessage = "Para obtener ayuda escribe: help.";
 
 // Ventana y prompt inicial de la terminal.
@@ -83,9 +85,9 @@ export function initializeTerminal(app, openPortfolioWindow, minimizedWindows) {
       ["help", "muestra esta lista de comandos"],
       ["ls", "muestra carpetas y archivos"],
       ["cd <carpeta>", "entra a una carpeta"],
-      ["cd ..", "regresa a la carpeta principal"],
+      ["cd ..", "regresa al Escritorio"],
       ["open <proyecto>", "abre un proyecto desde programacion"],
-      ["cat <archivo>", "abre la información de Sobre mí o Contacto"],
+      ["cat <archivo>", "abre un archivo de texto"],
       ["clear", "limpia la pantalla"],
       ["exit", "cierra la terminal y vuelve a la portada"]
     ];
@@ -97,14 +99,10 @@ export function initializeTerminal(app, openPortfolioWindow, minimizedWindows) {
 
   function printListing() {
     const entries = currentDirectory
-      ? currentDirectory === "programacion"
-        ? [{ type: "project", name: "ajolote-y-grulla" }]
-        : []
-      : [
-          ...directories.map((name) => ({ type: "directory", name })),
-          { type: "file", name: "about.txt" },
-          { type: "file", name: "contact.txt" }
-        ];
+      ? directoryEntries[currentDirectory] || []
+      : desktopEntries.filter((entry) =>
+          entry.type === "directory" || ["about.txt", "contact.txt", ".env"].includes(entry.name)
+        );
 
     if (entries.length === 0) {
       appendLine("No hay elementos en esta carpeta.");
@@ -114,20 +112,19 @@ export function initializeTerminal(app, openPortfolioWindow, minimizedWindows) {
     const listing = document.createElement("div");
     listing.className = "terminal-listing";
 
-    entries.forEach(({ type, name }) => {
-      if (type === "directory") {
-        const entry = document.createElement("button");
-        entry.className = "terminal-entry terminal-directory";
-        entry.type = "button";
-        entry.dataset.terminalCommand = `cd ${name}`;
-        entry.textContent = `${name}/`;
-        listing.append(entry);
-        return;
-      }
-
-      const entry = document.createElement("span");
-      entry.className = `terminal-entry terminal-${type}`;
-      entry.textContent = name;
+    entries.forEach((item) => {
+      const name = item.type === "project" ? item.id : item.name;
+      const entry = document.createElement("button");
+      entry.className = `terminal-entry terminal-${item.type}`;
+      entry.type = "button";
+      entry.dataset.terminalCommand = item.type === "directory"
+        ? `cd ${name}`
+        : item.type === "project"
+          ? `open ${name}`
+          : item.action === "doom"
+            ? "doom"
+          : `cat ${name}`;
+      entry.textContent = item.type === "directory" ? `${name}/` : name;
       listing.append(entry);
     });
 
@@ -165,8 +162,86 @@ export function initializeTerminal(app, openPortfolioWindow, minimizedWindows) {
     updatePrompt();
   }
 
+  function getCompletionCandidates(command, argumentIndex) {
+    if (argumentIndex === 0) {
+      const commands = ["help", "ls", "cd", "cat", "open", "clear", "exit"];
+      return currentDirectory === "no-abrir"
+        ? [...commands, "doom", "doom.exe", "./doom.exe"]
+        : commands;
+    }
+
+    if (argumentIndex !== 1) return [];
+
+    if (command === "cd") {
+      return currentDirectory ? [".."] : ["..", ...directories];
+    }
+
+    if (command === "cat") {
+      const entries = currentDirectory
+        ? directoryEntries[currentDirectory] || []
+        : desktopEntries.filter((entry) =>
+            ["about.txt", "contact.txt", ".env"].includes(entry.name)
+          );
+      return entries
+        .filter((entry) => entry.type === "file" && entry.action !== "doom")
+        .map(({ name }) => name);
+    }
+
+    if (command === "open" && currentDirectory === "programacion") {
+      return (directoryEntries.programacion || [])
+        .filter((entry) => entry.type === "project")
+        .map(({ id }) => id);
+    }
+
+    return [];
+  }
+
+  function completeInput() {
+    const value = terminalInput.value;
+    const cursor = terminalInput.selectionStart ?? value.length;
+    let tokenStart = cursor;
+    let tokenEnd = cursor;
+
+    while (tokenStart > 0 && !/\s/.test(value[tokenStart - 1])) tokenStart -= 1;
+    while (tokenEnd < value.length && !/\s/.test(value[tokenEnd])) tokenEnd += 1;
+
+    const wordsBeforeToken = value.slice(0, tokenStart).trim().split(/\s+/).filter(Boolean);
+    const command = wordsBeforeToken[0] || "";
+    const argumentIndex = wordsBeforeToken.length;
+    const prefix = value.slice(tokenStart, cursor);
+    const matches = getCompletionCandidates(command, argumentIndex)
+      .filter((candidate) => candidate.startsWith(prefix));
+
+    if (matches.length === 0) return;
+
+    let completion = matches[0];
+    if (matches.length > 1) {
+      const commonPrefix = matches.reduce((shared, candidate) => {
+        let index = 0;
+        while (
+          index < shared.length &&
+          index < candidate.length &&
+          shared[index] === candidate[index]
+        ) {
+          index += 1;
+        }
+        return shared.slice(0, index);
+      });
+      completion = commonPrefix;
+      appendLine(matches.join("  "), "terminal-completions");
+      terminalScreen.scrollTop = terminalScreen.scrollHeight;
+    }
+
+    terminalInput.value = value.slice(0, tokenStart) + completion + value.slice(tokenEnd);
+    const nextCursor = tokenStart + completion.length;
+    terminalInput.setSelectionRange(nextCursor, nextCursor);
+    terminalInput.focus();
+  }
+
   function openProject(target) {
-    if (currentDirectory !== "programacion") {
+    const isAvailableProject = (directoryEntries[currentDirectory] || [])
+      .some((entry) => entry.type === "project" && entry.id === target);
+    if (currentDirectory !== "programacion" || !isAvailableProject) {
       appendLine("Entra a programacion para abrir proyectos.");
       return;
     }
@@ -176,22 +251,34 @@ export function initializeTerminal(app, openPortfolioWindow, minimizedWindows) {
       return;
     }
 
-    openPortfolioWindow(projectData[target], terminalInput);
+    openPortfolioWindow(projectData[target], terminalInput, null, false, "", "terminal");
+  }
+
+  function openDoom() {
+    if (currentDirectory !== "no-abrir") {
+      appendLine("El archivo doom.exe está en no-abrir.");
+      return;
+    }
+
+    openPortfolioWindow(projectData.doom, terminalInput, null, false, "", "terminal");
   }
 
   function openTextFile(target) {
-    const content = target === "about.txt"
-      ? windowData.about
-      : target === "contact.txt"
-        ? windowData.contact
-        : null;
+    const textFiles = {
+      "about.txt": windowData.about,
+      "contact.txt": windowData.contact,
+      ".env": windowData.env,
+      "portafolio-ultima-ultima-ultima-version.txt": windowData.version,
+      "rolitas-para-programar.txt": windowData.music
+    };
+    const content = Object.hasOwn(textFiles, target) ? textFiles[target] : null;
 
     if (!content) {
       appendLine(`No existe el archivo "${target}".`);
       return;
     }
 
-    openPortfolioWindow(content, terminalInput);
+    openPortfolioWindow(content, terminalInput, null, false, "", "terminal");
   }
 
   function closeTerminal() {
@@ -289,6 +376,11 @@ export function initializeTerminal(app, openPortfolioWindow, minimizedWindows) {
       case "exit":
         closeTerminal();
         break;
+      case "doom":
+      case "doom.exe":
+      case "./doom.exe":
+        openDoom();
+        break;
       default:
         appendLine("Comando no reconocido, escribe help para ver los comandos.");
     }
@@ -338,6 +430,12 @@ export function initializeTerminal(app, openPortfolioWindow, minimizedWindows) {
       terminalInput.focus();
       terminalScreen.scrollTop = terminalScreen.scrollHeight;
     }
+  });
+
+  terminalInput.addEventListener("keydown", (event) => {
+    if (event.key !== "Tab") return;
+    event.preventDefault();
+    completeInput();
   });
 
   terminalOutput.addEventListener("click", (event) => {

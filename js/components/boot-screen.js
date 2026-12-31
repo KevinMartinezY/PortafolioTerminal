@@ -1,3 +1,5 @@
+import { FORZAR_ANIMACIONES } from "../animations.js";
+
 const bootMessages = [
   "[  OK  ] Iniciando terminal",
   "[  OK  ] Cargando proyectos",
@@ -11,7 +13,7 @@ export function renderBootScreen() {
   return `
     <section class="boot-screen" id="boot-screen" aria-label="Arranque del portafolio" aria-live="polite" hidden>
       <div class="boot-screen-content">
-        <p class="boot-screen-heading">KevinOS <span>iniciando sesión</span></p>
+        <p class="boot-screen-heading">PixelitOS <span>iniciando sesión</span></p>
         <div class="boot-screen-messages" id="boot-screen-messages"></div>
         <div class="boot-progress-track" role="progressbar" aria-label="Progreso de inicio" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
           <span class="boot-progress-fill" id="boot-progress-fill"></span>
@@ -34,7 +36,7 @@ export function initializeBootScreen(app) {
       return;
     }
 
-    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+    if (!FORZAR_ANIMACIONES && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
       screen.remove();
       resolve();
       return;

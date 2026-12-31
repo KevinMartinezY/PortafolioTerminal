@@ -48,11 +48,11 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  #app > header [data-brand],
-  #app > header nav [data-open-cv]::after,
-  #app > header nav [data-open-window]::after,
-  .portfolio-contact-link::after,
-  .portfolio-link::after {
+  :root:not(.forzar-animaciones) #app > header [data-brand],
+  :root:not(.forzar-animaciones) #app > header nav [data-open-cv]::after,
+  :root:not(.forzar-animaciones) #app > header nav [data-open-window]::after,
+  :root:not(.forzar-animaciones) .portfolio-contact-link::after,
+  :root:not(.forzar-animaciones) .portfolio-link::after {
     transition: none;
   }
 }

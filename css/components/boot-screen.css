@@ -68,8 +68,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .boot-screen,
-  .boot-progress-fill {
+  :root:not(.forzar-animaciones) .boot-screen,
+  :root:not(.forzar-animaciones) .boot-progress-fill {
     transition: none;
   }
 }

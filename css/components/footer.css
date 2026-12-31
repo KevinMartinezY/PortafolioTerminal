@@ -17,7 +17,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  #app > footer a {
+  :root:not(.forzar-animaciones) #app > footer a {
     transition: none;
   }
 }

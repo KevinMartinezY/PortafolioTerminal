@@ -1,23 +1,31 @@
 # Kevin Martinez | Portafolio
 
-Portafolio personal con una interfaz inspirada en una terminal. Desde la portada se puede navegar por los proyectos y la información de Kevin, o abrir una terminal interactiva.
+Portafolio personal con una interfaz inspirada en PixelitOS, un escritorio y una terminal interactiva.
 
 ## Cómo navegar
 
 - **Portada:** selecciona la foto del gusanito para abrir la terminal.
-- **Proyectos:** abre el explorador. Selecciona una carpeta para ver los datos del proyecto en la ventana dinámica.
+- **Escritorio:** abre las carpetas `programacion/`, `ciberseguridad/`, `redes/` y `no-abrir/`, además de `about.txt`, `contact.txt`, `CV.pdf` y `.env`. Entra a una carpeta y usa **← Escritorio** para regresar.
+- **Proyecto:** dentro de `programacion/`, abre `ajolote-y-grulla` para ver su información, video y enlace.
+- **Archivos:** `about.txt` y `contact.txt` abren sus ventanas; `CV.pdf` muestra la confirmación de descarga; `no-abrir/` contiene el archivo de versiones, `rolitas-para-programar.txt` y `doom.exe`.
+- **DOOM:** abre `doom.exe` desde `no-abrir/` en el Escritorio o escribe `cd no-abrir` y luego `doom` o `./doom.exe` en la terminal. El comando `doom` es un easter egg y no aparece en `help`. Al minimizar, el emulador se pausa; al cerrar, se detiene y libera. En móvil se recomienda teclado.
+- **Contenido de DOOM:** solo se incluye el shareware v1.9 de id Software. El archivo original `doom19s.zip` del [mirror idgames de gamers.org](https://www.gamers.org/pub/idgames/idstuff/doom/doom19s.zip) se verificó con 2,450,688 bytes y MD5 `244d181457c9be5f28b91b488e67e042`. Como el ZIP distribuye un instalador dividido, los archivos del bundle se tomaron del paquete DOSBox compañero de esa distribución. El WAD (`DOOM1.WAD`, 4,196,020 bytes) tiene el SHA-256 verificado `1d7d43be501e67d927e415e0b8f3e29c3bf33075e859721816f652a526cac771`. El bundle `assets/doom-shareware.jsdos` contiene `DOOM.EXE`, `DOOM1.WAD`, `DEFAULT.CFG` y configuración de DOSBox.
+- **Audio de DOOM:** `DEFAULT.CFG` activa Sound Blaster para efectos y música, con volumen 8/15. DOSBox usa SB16 y mixer activos; js-dos fija el volumen de salida en 1 y reanuda su AudioContext al abrir el juego o al hacer clic en el canvas.
+- **Carga de DOOM:** js-dos se descarga desde su CDN únicamente al abrir el juego; no se carga en la portada.
 - **Demo:** al abrir Ajolote y Grulla se intenta reproducir el video con audio; si el navegador bloquea el autoplay audible, se prueba en silencio y quedan los controles disponibles.
 - **Sobre mí y Contacto:** disponibles desde la navegación superior y desde la terminal.
-- **Terminal:** escribe `help` para ver los comandos disponibles:
+- **Terminal:** escribe `help` para ver los comandos disponibles. Pulsa Tab para autocompletar comandos, carpetas, archivos y proyectos. Los elementos que aparecen en `ls` también se pueden seleccionar:
   - `ls`: muestra carpetas y archivos.
-  - `cd programacion`, `cd ciberseguridad` o `cd redes`: entra a una carpeta; `cd ..` regresa.
+  - `cd programacion`, `cd ciberseguridad`, `cd redes` o `cd no-abrir`: entra a una carpeta; `cd ..` regresa al directorio principal.
   - `open ajolote-y-grulla`: abre el proyecto desde `programacion`.
   - `cat about.txt` y `cat contact.txt`: abren la información de Sobre mí y Contacto.
+  - `cat portafolio-ultima-ultima-ultima-version.txt`: abre el archivo de versiones desde `no-abrir`.
+  - `cat rolitas-para-programar.txt`: abre los enlaces musicales desde `no-abrir`.
   - `clear`: limpia la salida.
   - `exit`: vuelve a la portada.
-- **Ventanas:** minimizar crea una pestaña en la parte inferior derecha. Al restaurarla, intercambia lugar con la ventana abierta. Se permiten hasta cuatro pestañas minimizadas.
+- **Ventanas:** las vistas abiertas desde la portada no muestran regreso; las abiertas desde el Escritorio tienen **← Escritorio** y desde la terminal, **← Terminal**. Minimizar crea una pestaña en la parte inferior derecha. Al restaurarla, intercambia lugar con la ventana abierta. Se permiten hasta cuatro pestañas minimizadas.
 - **Persistencia:** las pestañas minimizadas sobreviven a una recarga en la misma pestaña del navegador y se restauran con su contenido. Se guardan en `sessionStorage` y no se conservan al terminar la sesión.
-- **Arranque:** una pantalla breve muestra el inicio del portafolio; se puede saltar con clic o cualquier tecla y se omite si está activo `prefers-reduced-motion`.
+- **Arranque:** PixelitOS muestra una pantalla breve de inicio; se puede saltar con clic o cualquier tecla. Las animaciones están forzadas incluso con `prefers-reduced-motion`; el indicador `FORZAR_ANIMACIONES` en `js/animations.js` permite volver a respetar esa preferencia.
 - **CV:** abre una confirmación para descargar `assets/CV.pdf`; seleccionar **No** o pulsar Escape cierra el diálogo.
 
 ## Tecnologías
@@ -27,6 +35,7 @@ Portafolio personal con una interfaz inspirada en una terminal. Desde la portada
 - JavaScript vanilla con módulos ES
 - Bootstrap 5 por CDN
 - GSAP y ScrollTrigger por CDN
+- js-dos 8 por CDN, con carga diferida para el easter egg
 
 ## Ejecutar localmente
 
@@ -44,6 +53,7 @@ js/
   components/           Navbar, footer, terminal, ventanas, pestañas, arranque y diálogo CV
   data/portfolio.js     Datos editables de proyectos y secciones
   pages/                Render de la portada
+  animations.js         Animaciones GSAP opcionales y su fallback
   app.js                Punto de entrada y montaje en #app
 referencias/             Capturas de los wireframes
 index.html               Documento de entrada

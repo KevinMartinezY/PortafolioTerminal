@@ -56,8 +56,12 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .terminal-trigger img {
+  :root:not(.forzar-animaciones) .terminal-trigger img {
     transition: none;
+  }
+
+  :root:not(.forzar-animaciones) .home-terminal-note {
+    animation: none;
   }
 }
 
@@ -112,12 +116,6 @@
 
   50% {
     scale: 1.025;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .home-terminal-note {
-    animation: none;
   }
 }
 

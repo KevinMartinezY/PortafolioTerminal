@@ -47,13 +47,17 @@ export function initializeCVDialog(app) {
     });
   }
 
-  trigger.addEventListener("click", (event) => {
-    event.preventDefault();
+  function openCVDialog() {
     if (dialog.open) return;
 
     dialog.showModal();
     animateWindowIn(panel);
     cancelButton.focus();
+  }
+
+  trigger.addEventListener("click", (event) => {
+    event.preventDefault();
+    openCVDialog();
   });
 
   cancelButton.addEventListener("click", closeDialog);
@@ -68,4 +72,6 @@ export function initializeCVDialog(app) {
     event.preventDefault();
     closeDialog();
   });
+
+  return openCVDialog;
 }

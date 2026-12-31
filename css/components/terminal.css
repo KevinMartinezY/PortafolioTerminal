@@ -10,7 +10,7 @@
 
 #terminal-overlay {
   position: fixed;
-  inset: 0;
+  inset: 0 0 84px;
   z-index: 100;
   display: flex;
   align-items: center;
@@ -21,6 +21,7 @@
 
 .terminal-window {
   width: min(78vw, 960px);
+  max-height: 100%;
   pointer-events: auto;
 }
 
@@ -73,7 +74,7 @@
 }
 
 .terminal-control:focus-visible,
-.terminal-directory:focus-visible {
+.terminal-entry:focus-visible {
   outline: 2px solid var(--borde);
   outline-offset: 3px;
 }
@@ -119,13 +120,19 @@
   background: transparent;
   color: var(--texto-suave);
   font: inherit;
+  cursor: pointer;
 }
 
 .terminal-directory {
   color: var(--texto);
   text-decoration: underline;
   text-underline-offset: 3px;
-  cursor: pointer;
+}
+
+.terminal-entry:hover {
+  color: var(--texto);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .terminal-prompt {
@@ -155,15 +162,22 @@
 
 .terminal-window.is-maximized {
   width: calc(100vw - 32px);
+  height: 100%;
+  max-height: 100%;
+  display: flex;
+  flex-direction: column;
 }
 
 .terminal-window.is-maximized .terminal-screen {
-  height: calc(100vh - 128px);
+  flex: 1 1 auto;
+  height: auto;
+  min-height: 0;
   max-height: none;
 }
 
 @media (max-width: 575.98px) {
   #terminal-overlay {
+    inset: 0 0 72px;
     padding: 16px;
   }
 
@@ -195,7 +209,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .terminal-control {
+  :root:not(.forzar-animaciones) .terminal-control {
     transition: none;
   }
 }

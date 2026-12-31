@@ -17,6 +17,10 @@
   display: none !important;
 }
 
+#portfolio-game[hidden] {
+  display: none !important;
+}
+
 #portfolio-window-overlay {
   position: fixed;
   inset: 0 0 68px;
@@ -102,10 +106,10 @@
 }
 
 .portfolio-window-body {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  align-items: center;
-  gap: clamp(24px, 5vw, 56px);
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 16px;
   height: min(52vh, 480px);
   min-height: 320px;
   padding: 26px 32px;
@@ -116,21 +120,36 @@
   color: var(--texto-suave);
 }
 
+.portfolio-window-content {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(24px, 5vw, 56px);
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
 .portfolio-window-body:not(.is-explorer) {
   padding-top: 14px;
   padding-bottom: 38px;
 }
 
 .portfolio-window-body.has-video {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
   gap: 18px;
   height: min(74vh, 680px);
   min-height: 0;
   padding: 18px clamp(20px, 4vw, 48px) 28px;
   overflow-x: hidden;
   overflow-y: auto;
+}
+
+.portfolio-window-body.has-video .portfolio-window-content {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 18px;
+  width: 100%;
 }
 
 .portfolio-window-body.has-video .portfolio-demo {
@@ -154,13 +173,89 @@
   padding-right: 0;
 }
 
+.portfolio-window-body.has-game {
+  gap: 14px;
+  height: min(74vh, 680px);
+  min-height: 0;
+  padding: 18px clamp(20px, 4vw, 48px) 24px;
+  overflow-x: hidden;
+}
+
+.portfolio-window-body.has-game .portfolio-window-content {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 0;
+}
+
+.portfolio-window-body.has-game .portfolio-demo {
+  display: none;
+}
+
+.portfolio-window-body.has-game .portfolio-copy {
+  width: 100%;
+  flex: 0 0 auto;
+  padding: 0;
+  text-align: center;
+}
+
+.portfolio-window-body.has-game .portfolio-description {
+  flex: 0 0 auto;
+  overflow: visible;
+  padding: 0;
+}
+
+.portfolio-game {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: min(100%, 640px);
+}
+
+.portfolio-game-player {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border: 1px solid #555;
+  border-radius: 14px;
+  background: #000;
+}
+
+.portfolio-game-status {
+  min-height: 1.25em;
+  margin: 0;
+  color: var(--texto-suave);
+  font-size: 0.9rem;
+  text-align: center;
+}
+
 .portfolio-window-body.is-explorer {
-  display: block;
   padding: 48px 56px;
+}
+
+.portfolio-window-body.is-explorer .portfolio-window-content {
+  display: block;
 }
 
 .portfolio-window-body.is-explorer .portfolio-demo {
   display: none;
+}
+
+.portfolio-window-body.is-text-only .portfolio-window-content {
+  grid-template-columns: 1fr;
+}
+
+.portfolio-window-body.is-text-only .portfolio-demo {
+  display: none;
+}
+
+.portfolio-window-body.is-text-only .portfolio-description {
+  white-space: pre-wrap;
 }
 
 .portfolio-copy {
@@ -168,7 +263,7 @@
   flex-direction: column;
   align-self: stretch;
   min-width: 0;
-  padding: 32px 0 28px;
+  padding: 0 0 28px;
 }
 
 .portfolio-copy > p {
@@ -189,6 +284,22 @@
   margin-top: 22px;
 }
 
+.portfolio-back {
+  align-self: flex-start;
+  flex: 0 0 auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--texto-suave);
+  font: inherit;
+  cursor: pointer;
+}
+
+.portfolio-back:hover {
+  color: var(--texto);
+}
+
 .portfolio-window-body.is-explorer .portfolio-copy {
   padding: 0;
 }
@@ -204,6 +315,11 @@
 .portfolio-window-links {
   margin-top: auto;
   padding-top: 20px;
+}
+
+.portfolio-window-links > a {
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 
 .portfolio-link,
@@ -237,11 +353,18 @@
   color: var(--texto-suave);
 }
 
+.portfolio-file-icon {
+  width: 36px;
+  height: 40px;
+  color: var(--texto-suave);
+}
+
 .portfolio-project-link:hover {
   color: var(--texto);
 }
 
-.portfolio-project-link:hover .portfolio-folder-icon {
+.portfolio-project-link:hover .portfolio-folder-icon,
+.portfolio-project-link:hover .portfolio-file-icon {
   color: var(--texto);
 }
 
@@ -309,8 +432,6 @@
   }
 
   .portfolio-window-body {
-    grid-template-columns: 1fr;
-    justify-items: center;
     gap: 24px;
     height: min(76vh, 640px);
     min-height: 420px;
@@ -330,6 +451,14 @@
     overflow-y: auto;
   }
 
+  .portfolio-window-content {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 20px;
+    width: 100%;
+  }
+
   .portfolio-window-body.has-video {
     gap: 16px;
     height: min(76vh, 640px);
@@ -342,9 +471,30 @@
     border-radius: 18px;
   }
 
+  .portfolio-window-body.has-game {
+    gap: 12px;
+    height: min(72vh, 640px);
+    padding: 14px;
+  }
+
+  .portfolio-window-body.has-game .portfolio-window-content {
+    gap: 12px;
+  }
+
+  .portfolio-game {
+    width: 100%;
+  }
+
+  .portfolio-game-player {
+    border-radius: 10px;
+  }
+
   .portfolio-window-body.is-explorer {
-    display: block;
     padding: 32px 24px;
+  }
+
+  .portfolio-window-body.is-explorer .portfolio-window-content {
+    display: block;
   }
 
   .portfolio-copy {
@@ -373,7 +523,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .portfolio-control {
+  :root:not(.forzar-animaciones) .portfolio-control {
     transition: none;
   }
 }
