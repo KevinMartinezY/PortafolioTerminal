@@ -68,4 +68,4 @@ DISENO.md                 Especificaciones visuales y funcionales
 - Correo: [kevinadairmtzyanez@gmail.com](mailto:kevinadairmtzyanez@gmail.com)
 - Teléfono: [+52 55 7382 7932](tel:+525573827932)
 
-El portafolio aún no tiene una URL publicada.
+URL: https://portafolioterminal.vercel.app
