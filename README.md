@@ -5,17 +5,20 @@ Portafolio personal con una interfaz inspirada en una terminal. Desde la portada
 ## Cómo navegar
 
 - **Portada:** selecciona la foto del gusanito para abrir la terminal.
-- **Work:** abre el explorador de proyectos. Selecciona una carpeta para ver los datos del proyecto en la ventana dinámica.
-- **About y Contact:** disponibles desde la navegación superior y desde la terminal.
+- **Proyectos:** abre el explorador. Selecciona una carpeta para ver los datos del proyecto en la ventana dinámica.
+- **Demo:** al abrir Ajolote y Grulla se intenta reproducir el video con audio; si el navegador bloquea el autoplay audible, se prueba en silencio y quedan los controles disponibles.
+- **Sobre mí y Contacto:** disponibles desde la navegación superior y desde la terminal.
 - **Terminal:** escribe `help` para ver los comandos disponibles:
   - `ls`: muestra carpetas y archivos.
   - `cd programacion`, `cd ciberseguridad` o `cd redes`: entra a una carpeta; `cd ..` regresa.
   - `open ajolote-y-grulla`: abre el proyecto desde `programacion`.
-  - `cat about.txt` y `cat contact.txt`: abren la información de About y Contact.
+  - `cat about.txt` y `cat contact.txt`: abren la información de Sobre mí y Contacto.
   - `clear`: limpia la salida.
   - `exit`: vuelve a la portada.
 - **Ventanas:** minimizar crea una pestaña en la parte inferior derecha. Al restaurarla, intercambia lugar con la ventana abierta. Se permiten hasta cuatro pestañas minimizadas.
-- **CV:** por ahora conserva el enlace `#`; el archivo se añadirá después.
+- **Persistencia:** las pestañas minimizadas sobreviven a una recarga en la misma pestaña del navegador y se restauran con su contenido. Se guardan en `sessionStorage` y no se conservan al terminar la sesión.
+- **Arranque:** una pantalla breve muestra el inicio del portafolio; se puede saltar con clic o cualquier tecla y se omite si está activo `prefers-reduced-motion`.
+- **CV:** abre una confirmación para descargar `assets/CV.pdf`; seleccionar **No** o pulsar Escape cierra el diálogo.
 
 ## Tecnologías
 
@@ -32,13 +35,13 @@ Abre la carpeta del proyecto en Visual Studio Code, instala la extensión **Live
 ## Estructura
 
 ```text
-assets/                 Foto de perfil y demo de video
+assets/                 Fotos, demo de video, CV y favicon
 css/
-  components/           Estilos de navbar, footer, terminal y ventanas
+  components/           Estilos de navbar, footer, terminal, ventanas, arranque y diálogo CV
   pages/                Estilos de la portada
   main.css              Importaciones y estilos globales
 js/
-  components/           Navbar, footer, terminal, ventanas y pestañas
+  components/           Navbar, footer, terminal, ventanas, pestañas, arranque y diálogo CV
   data/portfolio.js     Datos editables de proyectos y secciones
   pages/                Render de la portada
   app.js                Punto de entrada y montaje en #app

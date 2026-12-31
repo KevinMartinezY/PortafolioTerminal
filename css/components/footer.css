@@ -1,1 +1,23 @@
-/* Redes abajo a la izquierda: GitHub, LinkedIn, correo y teléfono. */
+/* Mantiene las redes por encima de las ventanas para que sigan siendo clicables. */
+#app > footer {
+  z-index: 210;
+}
+
+#app > footer a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: color 180ms ease, filter 180ms ease;
+}
+
+#app > footer a:hover,
+#app > footer a:focus-visible {
+  color: var(--verde) !important;
+  filter: drop-shadow(0 0 5px rgb(57 255 20 / 75%));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #app > footer a {
+    transition: none;
+  }
+}

@@ -11,7 +11,7 @@ Portafolio v2 con concepto terminal, oscuro, limpio, sin verse genérico ni hech
 ### Página principal
 - Logo `k` arriba a la izquierda.
 - Arriba a la derecha: CV, Work, About, Contact.
-- CV por ahora con `href="#"`, sin ventana emergente. Kevin pasará después cómo quiere esa parte; esa interfaz es diferente y no se toca por mientras.
+- CV conserva `href="#"` como activador de una confirmación para descargar `assets/CV.pdf`; **Sí** descarga el archivo y **No** o Escape cierra el aviso.
 - Centro: foto circular de perfil, flecha con texto "Click here to enter to terminal !!!", nombre "Kevin Martinez", rol "Java Full Stack Developer".
 - Al dar clic en el perfil se entra a la terminal.
 - Abajo a la izquierda: GitHub, LinkedIn, correo y teléfono.

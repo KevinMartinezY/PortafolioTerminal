@@ -12,13 +12,14 @@
 #portfolio-window-links[hidden],
 #portfolio-window-link[hidden],
 #portfolio-demo-frame[hidden],
+#portfolio-window-image[hidden],
 #portfolio-demo-placeholder[hidden] {
   display: none !important;
 }
 
 #portfolio-window-overlay {
   position: fixed;
-  inset: 0;
+  inset: 0 0 68px;
   z-index: 200;
   display: flex;
   align-items: center;
@@ -83,6 +84,13 @@
   font-size: 18px;
   line-height: 1;
   cursor: pointer;
+  transition: border-color 180ms ease, background-color 180ms ease, box-shadow 180ms ease;
+}
+
+.portfolio-control:hover {
+  border-color: #36517c;
+  background: rgb(47 75 124 / 16%);
+  box-shadow: 0 0 7px rgb(47 75 124 / 30%);
 }
 
 .portfolio-control:focus-visible,
@@ -108,6 +116,44 @@
   color: var(--texto-suave);
 }
 
+.portfolio-window-body:not(.is-explorer) {
+  padding-top: 14px;
+  padding-bottom: 38px;
+}
+
+.portfolio-window-body.has-video {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 18px;
+  height: min(74vh, 680px);
+  min-height: 0;
+  padding: 18px clamp(20px, 4vw, 48px) 28px;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+.portfolio-window-body.has-video .portfolio-demo {
+  order: -1;
+  align-self: center;
+  flex: 0 0 auto;
+  width: min(100%, 640px);
+  aspect-ratio: 16 / 9;
+  border-radius: 22px;
+}
+
+.portfolio-window-body.has-video .portfolio-copy {
+  width: 100%;
+  flex: 0 0 auto;
+  padding: 0;
+}
+
+.portfolio-window-body.has-video .portfolio-copy > p {
+  flex: 0 0 auto;
+  overflow: visible;
+  padding-right: 0;
+}
+
 .portfolio-window-body.is-explorer {
   display: block;
   padding: 48px 56px;
@@ -122,7 +168,7 @@
   flex-direction: column;
   align-self: stretch;
   min-width: 0;
-  padding: 48px 0 28px;
+  padding: 32px 0 28px;
 }
 
 .portfolio-copy > p {
@@ -169,7 +215,7 @@
   color: var(--texto);
   font: inherit;
   text-align: left;
-  text-decoration: underline;
+  text-decoration: none;
   text-underline-offset: 3px;
   cursor: pointer;
 }
@@ -217,10 +263,15 @@
   color: var(--texto-suave);
 }
 
-.portfolio-demo video {
+.portfolio-demo video,
+.portfolio-demo img {
   width: 100%;
   height: 100%;
   object-fit: contain;
+}
+
+.portfolio-demo img {
+  object-fit: cover;
 }
 
 .portfolio-demo-placeholder {
@@ -229,15 +280,22 @@
 
 .portfolio-window.is-maximized {
   width: calc(100vw - 32px);
+  height: 100%;
+  max-height: 100%;
+  display: flex;
+  flex-direction: column;
 }
 
 .portfolio-window.is-maximized .portfolio-window-body {
-  height: calc(100vh - 128px);
+  flex: 1 1 auto;
+  height: auto;
+  min-height: 0;
   max-height: none;
 }
 
 @media (max-width: 575.98px) {
   #portfolio-window-overlay {
+    inset: 0 0 56px;
     padding: 16px;
   }
 
@@ -260,6 +318,30 @@
     border-radius: 36px;
   }
 
+  .portfolio-window-body:not(.is-explorer) {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 20px;
+    height: min(76vh, 640px);
+    min-height: 320px;
+    padding: 20px;
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+
+  .portfolio-window-body.has-video {
+    gap: 16px;
+    height: min(76vh, 640px);
+    min-height: 320px;
+    padding: 16px;
+  }
+
+  .portfolio-window-body.has-video .portfolio-demo {
+    width: min(100%, 640px);
+    border-radius: 18px;
+  }
+
   .portfolio-window-body.is-explorer {
     display: block;
     padding: 32px 24px;
@@ -267,7 +349,15 @@
 
   .portfolio-copy {
     width: 100%;
-    padding: 12px 0 0;
+    flex: 0 0 auto;
+    min-height: 0;
+    padding: 0;
+  }
+
+  .portfolio-window-body:not(.is-explorer) .portfolio-copy > p {
+    flex: 0 0 auto;
+    overflow: visible;
+    padding-right: 0;
   }
 
   .portfolio-window-links {
@@ -276,5 +366,14 @@
 
   .portfolio-demo {
     width: min(60vw, 220px);
+    max-width: 100%;
+    align-self: center;
+    flex: 0 0 auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .portfolio-control {
+    transition: none;
   }
 }

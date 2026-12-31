@@ -1,4 +1,5 @@
 import { projectData, windowData } from "../data/portfolio.js";
+import { animateWindowIn, animateWindowOut } from "../animations.js";
 
 // Plantilla única para proyectos y secciones informativas.
 export function renderVentana() {
@@ -25,8 +26,9 @@ export function renderVentana() {
             <a id="portfolio-window-link" class="portfolio-link" href="#" hidden></a>
           </div>
           <div class="portfolio-demo">
-            <video id="portfolio-demo-frame" controls preload="metadata" playsinline hidden></video>
-            <div id="portfolio-demo-placeholder" class="portfolio-demo-placeholder">Video demo</div>
+            <video id="portfolio-demo-frame" controls preload="metadata" autoplay playsinline hidden></video>
+            <img id="portfolio-window-image" class="portfolio-window-image" alt="" hidden>
+            <div id="portfolio-demo-placeholder" class="portfolio-demo-placeholder">Demostración en video</div>
           </div>
         </div>
       </section>
@@ -45,6 +47,7 @@ export function initializeVentana(app, minimizedWindows) {
   const links = app.querySelector("#portfolio-window-links");
   const link = app.querySelector("#portfolio-window-link");
   const videoFrame = app.querySelector("#portfolio-demo-frame");
+  const image = app.querySelector("#portfolio-window-image");
   const videoPlaceholder = app.querySelector("#portfolio-demo-placeholder");
   const closeButton = app.querySelector("#portfolio-close");
   const minimizeButton = app.querySelector("#portfolio-minimize");
@@ -52,7 +55,7 @@ export function initializeVentana(app, minimizedWindows) {
 
   if (
     !overlay || !windowElement || !windowBody || !title || !description || !projectList ||
-    !links || !link || !videoFrame || !videoPlaceholder || !closeButton ||
+    !links || !link || !videoFrame || !image || !videoPlaceholder || !closeButton ||
     !minimizeButton || !maximizeButton || !minimizedWindows
   ) {
     throw new Error("No se pudo inicializar la ventana: falta un elemento requerido.");
@@ -61,7 +64,35 @@ export function initializeVentana(app, minimizedWindows) {
   let returnFocus = null;
   let currentContent = null;
   let activeWindowId = null;
-  let minimizedSequence = 0;
+
+  function playProjectVideoWithAudio() {
+    const source = videoFrame.src;
+    const audioAttempt = videoFrame.play();
+
+    if (!audioAttempt || typeof audioAttempt.catch !== "function") return;
+
+    audioAttempt.catch((error) => {
+      if (error.name !== "NotAllowedError") {
+        console.error("No se pudo iniciar el video del proyecto.", error);
+        return;
+      }
+      if (
+        videoFrame.hidden || overlay.hidden || windowElement.dataset.transitioning === "true" ||
+        videoFrame.src !== source
+      ) {
+        return;
+      }
+
+      videoFrame.muted = true;
+      videoFrame.play().catch((fallbackError) => {
+        if (fallbackError.name === "NotAllowedError") {
+          console.info("El navegador bloqueó el autoplay; el video queda disponible con sus controles.");
+          return;
+        }
+        console.error("No se pudo iniciar el video del proyecto en silencio.", fallbackError);
+      });
+    });
+  }
 
   function showContent(content) {
     title.textContent = content.title;
@@ -117,56 +148,103 @@ export function initializeVentana(app, minimizedWindows) {
     }
 
     if (content.video) {
+      image.removeAttribute("src");
+      image.hidden = true;
       videoFrame.src = content.video;
-      videoFrame.setAttribute("aria-label", `Video demo: ${content.title}`);
+      videoFrame.setAttribute("aria-label", `Video de demostración: ${content.title}`);
+      videoFrame.autoplay = true;
+      videoFrame.muted = false;
+      videoFrame.controls = true;
+      videoFrame.playsInline = true;
       videoFrame.load();
       videoFrame.hidden = false;
       videoPlaceholder.hidden = true;
+      playProjectVideoWithAudio();
+    } else if (content.image) {
+      videoFrame.pause();
+      videoFrame.autoplay = false;
+      videoFrame.removeAttribute("src");
+      videoFrame.load();
+      videoFrame.hidden = true;
+      image.src = content.image;
+      image.alt = content.imageAlt || content.title;
+      image.hidden = false;
+      videoPlaceholder.hidden = true;
     } else {
       videoFrame.pause();
+      videoFrame.autoplay = false;
       videoFrame.removeAttribute("src");
       videoFrame.load();
       videoFrame.removeAttribute("aria-label");
       videoFrame.hidden = true;
+      image.removeAttribute("src");
+      image.hidden = true;
       videoPlaceholder.hidden = false;
     }
   }
 
-  function openPortfolioWindow(content, opener = document.activeElement, restoredId = null) {
+  function getContentKey(content) {
+    const section = Object.entries(windowData).find(([, value]) => value === content);
+    if (section) return `section:${section[0]}`;
+
+    const project = Object.entries(projectData).find(([, value]) => value === content);
+    if (project) return `project:${project[0]}`;
+
+    throw new Error("No se pudo identificar el contenido de la ventana minimizada.");
+  }
+
+  function openPortfolioWindow(content, opener = document.activeElement, restoredId = null, wasMaximized = false) {
     if (!content || typeof content.title !== "string" || typeof content.description !== "string") {
       throw new Error("El contenido de la ventana requiere título y descripción.");
     }
 
     if (overlay.hidden) {
       returnFocus = opener instanceof HTMLElement ? opener : null;
-      activeWindowId = restoredId || `portfolio-${++minimizedSequence}`;
+      activeWindowId = restoredId || minimizedWindows.createId("portfolio");
+      if (restoredId) {
+        windowElement.classList.toggle("is-maximized", wasMaximized);
+        maximizeButton.setAttribute("aria-pressed", String(wasMaximized));
+      }
     }
     currentContent = content;
     showContent(content);
     windowBody.classList.toggle("is-explorer", Boolean(content.showProjects));
+    windowBody.classList.toggle("has-video", Boolean(content.video));
     overlay.hidden = false;
     app.classList.add("portfolio-window-open");
+    windowElement.style.pointerEvents = "";
+    delete windowElement.dataset.transitioning;
     minimizedWindows.activate(activeWindowId, content.title, minimizePortfolioWindow);
+    animateWindowIn(windowElement);
     closeButton.focus();
   }
 
   function closePortfolioWindow() {
-    overlay.hidden = true;
-    windowElement.classList.remove("is-maximized");
-    maximizeButton.setAttribute("aria-pressed", "false");
-    app.classList.remove("portfolio-window-open");
+    if (overlay.hidden || windowElement.dataset.transitioning === "true") return;
+
+    windowElement.dataset.transitioning = "true";
+    windowElement.style.pointerEvents = "none";
     videoFrame.pause();
-    videoFrame.removeAttribute("src");
-    videoFrame.load();
-    videoFrame.load();
-    minimizedWindows.deactivate(activeWindowId);
-    activeWindowId = null;
-    currentContent = null;
-    if (returnFocus?.isConnected) returnFocus.focus();
+    animateWindowOut(windowElement, () => {
+      overlay.hidden = true;
+      windowElement.classList.remove("is-maximized");
+      maximizeButton.setAttribute("aria-pressed", "false");
+      windowElement.style.pointerEvents = "";
+      delete windowElement.dataset.transitioning;
+      app.classList.remove("portfolio-window-open");
+      videoFrame.removeAttribute("src");
+      videoFrame.load();
+      image.removeAttribute("src");
+      image.hidden = true;
+      minimizedWindows.deactivate(activeWindowId);
+      activeWindowId = null;
+      currentContent = null;
+      if (returnFocus?.isConnected) returnFocus.focus();
+    });
   }
 
-  function minimizePortfolioWindow() {
-    if (!currentContent || !activeWindowId) return false;
+  function minimizePortfolioWindow(onMinimized) {
+    if (!currentContent || !activeWindowId || windowElement.dataset.transitioning === "true") return false;
 
     const snapshot = {
       content: currentContent,
@@ -175,6 +253,7 @@ export function initializeVentana(app, minimizedWindows) {
       returnFocus,
       wasMaximized: windowElement.classList.contains("is-maximized")
     };
+    const contentKey = getContentKey(snapshot.content);
     const added = minimizedWindows.add(snapshot.id, snapshot.content.title, () => {
       if (snapshot.fromTerminal) {
         const terminalOverlay = app.querySelector("#terminal-overlay");
@@ -185,21 +264,42 @@ export function initializeVentana(app, minimizedWindows) {
       }
 
       returnFocus = snapshot.returnFocus;
-      openPortfolioWindow(snapshot.content, snapshot.returnFocus || undefined, snapshot.id);
-      windowElement.classList.toggle("is-maximized", snapshot.wasMaximized);
-      maximizeButton.setAttribute("aria-pressed", String(snapshot.wasMaximized));
+      openPortfolioWindow(snapshot.content, snapshot.returnFocus || undefined, snapshot.id, snapshot.wasMaximized);
+    }, {
+      type: "portfolio",
+      contentKey,
+      maximized: snapshot.wasMaximized
     });
 
     if (!added) return false;
 
-    overlay.hidden = true;
-    app.classList.remove("portfolio-window-open");
-    windowElement.classList.remove("is-maximized");
-    maximizeButton.setAttribute("aria-pressed", "false");
-    minimizedWindows.deactivate(snapshot.id);
-    activeWindowId = null;
+    windowElement.dataset.transitioning = "true";
+    windowElement.style.pointerEvents = "none";
+    videoFrame.pause();
+    animateWindowOut(windowElement, () => {
+      overlay.hidden = true;
+      app.classList.remove("portfolio-window-open");
+      windowElement.classList.remove("is-maximized");
+      maximizeButton.setAttribute("aria-pressed", "false");
+      windowElement.style.pointerEvents = "";
+      delete windowElement.dataset.transitioning;
+      minimizedWindows.deactivate(snapshot.id);
+      activeWindowId = null;
+      onMinimized?.();
+    });
     return true;
   }
+
+  minimizedWindows.registerRestorer("portfolio", (savedState) => {
+    const [kind, key] = savedState.contentKey.split(":");
+    let content = null;
+    if (kind === "section" && Object.hasOwn(windowData, key)) content = windowData[key];
+    if (kind === "project" && Object.hasOwn(projectData, key)) content = projectData[key];
+    if (!content) return false;
+
+    openPortfolioWindow(content, undefined, savedState.id, savedState.maximized);
+    return true;
+  });
 
   app.querySelectorAll("[data-open-window]").forEach((trigger) => {
     trigger.addEventListener("click", (event) => {
@@ -234,7 +334,7 @@ export function initializeVentana(app, minimizedWindows) {
   });
 
   closeButton.addEventListener("click", closePortfolioWindow);
-  minimizeButton.addEventListener("click", minimizePortfolioWindow);
+  minimizeButton.addEventListener("click", () => minimizePortfolioWindow());
   maximizeButton.addEventListener("click", () => {
     const isMaximized = windowElement.classList.toggle("is-maximized");
     maximizeButton.setAttribute("aria-pressed", String(isMaximized));

@@ -1,13 +1,14 @@
 import { projectData, windowData } from "../data/portfolio.js";
+import { animateWindowIn, animateWindowOut } from "../animations.js";
 
 const directories = ["programacion", "ciberseguridad", "redes"];
-const welcomeMessage = "Welcome, to get some help, type /help";
+const welcomeMessage = "Para obtener ayuda escribe: help.";
 
 // Ventana y prompt inicial de la terminal.
 export function renderTerminal() {
   return `
     <div id="terminal-overlay" hidden>
-      <section class="terminal-window" role="dialog" aria-label="Terminal">
+      <section class="terminal-window" role="dialog" aria-label="Ventana de terminal">
         <header class="terminal-titlebar">
           <svg class="terminal-logo" viewBox="0 0 24 28" aria-hidden="true">
             <path d="M12 1.5 21.2 6.8v14.4L12 26.5l-9.2-5.3V6.8L12 1.5Z" fill="none" stroke="currentColor" stroke-width="1.8"/>
@@ -34,6 +35,7 @@ export function renderTerminal() {
 // Comandos disponibles en esta fase y navegación entre carpetas.
 export function initializeTerminal(app, openPortfolioWindow, minimizedWindows) {
   const trigger = app.querySelector("#terminal-trigger");
+  const annotationTrigger = app.querySelector("#terminal-annotation-trigger");
   const overlay = app.querySelector("#terminal-overlay");
   const terminalWindow = app.querySelector(".terminal-window");
   const terminalScreen = app.querySelector("#terminal-screen");
@@ -46,7 +48,7 @@ export function initializeTerminal(app, openPortfolioWindow, minimizedWindows) {
   const maximizeButton = app.querySelector("#terminal-maximize");
 
   if (
-    !trigger || !overlay || !terminalWindow || !terminalScreen || !terminalOutput ||
+    !trigger || !annotationTrigger || !overlay || !terminalWindow || !terminalScreen || !terminalOutput ||
     !terminalForm || !terminalInput || !promptLabel || !closeButton ||
     !minimizeButton || !maximizeButton || typeof openPortfolioWindow !== "function" ||
     !minimizedWindows
@@ -83,7 +85,7 @@ export function initializeTerminal(app, openPortfolioWindow, minimizedWindows) {
       ["cd <carpeta>", "entra a una carpeta"],
       ["cd ..", "regresa a la carpeta principal"],
       ["open <proyecto>", "abre un proyecto desde programacion"],
-      ["cat <archivo>", "abre About o Contact"],
+      ["cat <archivo>", "abre la información de Sobre mí o Contacto"],
       ["clear", "limpia la pantalla"],
       ["exit", "cierra la terminal y vuelve a la portada"]
     ];
@@ -193,36 +195,63 @@ export function initializeTerminal(app, openPortfolioWindow, minimizedWindows) {
   }
 
   function closeTerminal() {
-    overlay.hidden = true;
-    terminalWindow.classList.remove("is-maximized");
-    maximizeButton.setAttribute("aria-pressed", "false");
-    app.classList.remove("terminal-open");
-    minimizedWindows.deactivate("terminal");
-    trigger.focus();
+    if (overlay.hidden || terminalWindow.dataset.transitioning === "true") return;
+    terminalWindow.dataset.transitioning = "true";
+    terminalWindow.style.pointerEvents = "none";
+    terminalInput.disabled = true;
+    animateWindowOut(terminalWindow, () => {
+      overlay.hidden = true;
+      terminalWindow.classList.remove("is-maximized");
+      maximizeButton.setAttribute("aria-pressed", "false");
+      terminalWindow.style.pointerEvents = "";
+      terminalInput.disabled = false;
+      delete terminalWindow.dataset.transitioning;
+      app.classList.remove("terminal-open");
+      minimizedWindows.deactivate("terminal");
+      trigger.focus();
+    });
   }
 
   function restoreTerminal(wasMaximized = false) {
     overlay.hidden = false;
     app.classList.add("terminal-open");
+    terminalInput.disabled = false;
     terminalWindow.classList.toggle("is-maximized", wasMaximized);
     maximizeButton.setAttribute("aria-pressed", String(wasMaximized));
     minimizedWindows.activate("terminal", "Terminal", minimizeTerminal);
     terminalInput.focus();
+    terminalWindow.style.pointerEvents = "";
+    delete terminalWindow.dataset.transitioning;
+    animateWindowIn(terminalWindow);
   }
 
-  function minimizeTerminal() {
+  function minimizeTerminal(onMinimized) {
+    if (overlay.hidden || terminalWindow.dataset.transitioning === "true") return false;
+
     const wasMaximized = terminalWindow.classList.contains("is-maximized");
-    const added = minimizedWindows.add("terminal", "Terminal", () => {
-      restoreTerminal(wasMaximized);
-    });
+    const added = minimizedWindows.add(
+      "terminal",
+      "Terminal",
+      () => restoreTerminal(wasMaximized),
+      { type: "terminal", maximized: wasMaximized }
+    );
 
     if (!added) return false;
 
-    overlay.hidden = true;
-    app.classList.remove("terminal-open");
-    terminalWindow.classList.remove("is-maximized");
-    maximizeButton.setAttribute("aria-pressed", "false");
-    minimizedWindows.deactivate("terminal");
+    terminalWindow.dataset.transitioning = "true";
+    terminalWindow.style.pointerEvents = "none";
+    terminalInput.disabled = true;
+    animateWindowOut(terminalWindow, () => {
+      overlay.hidden = true;
+      app.classList.remove("terminal-open");
+      terminalWindow.classList.remove("is-maximized");
+      maximizeButton.setAttribute("aria-pressed", "false");
+      terminalWindow.style.pointerEvents = "";
+      terminalInput.disabled = false;
+      delete terminalWindow.dataset.transitioning;
+      minimizedWindows.deactivate("terminal");
+      onMinimized?.();
+    });
     return true;
   }
 
@@ -231,7 +260,6 @@ export function initializeTerminal(app, openPortfolioWindow, minimizedWindows) {
 
     switch (name) {
       case "help":
-      case "/help":
         printHelp();
         break;
       case "ls":
@@ -275,6 +303,14 @@ export function initializeTerminal(app, openPortfolioWindow, minimizedWindows) {
     terminalWindow.classList.remove("is-maximized");
     maximizeButton.setAttribute("aria-pressed", "false");
   }
+
+  minimizedWindows.registerRestorer("terminal", (savedState) => {
+    resetTerminal();
+    restoreTerminal(savedState.maximized);
+    return true;
+  });
+
+  annotationTrigger.addEventListener("click", () => trigger.click());
 
   trigger.addEventListener("click", () => {
     if (minimizedWindows.restore("terminal")) {
@@ -320,7 +356,7 @@ export function initializeTerminal(app, openPortfolioWindow, minimizedWindows) {
   });
 
   closeButton.addEventListener("click", closeTerminal);
-  minimizeButton.addEventListener("click", minimizeTerminal);
+  minimizeButton.addEventListener("click", () => minimizeTerminal());
   maximizeButton.addEventListener("click", () => {
     const isMaximized = terminalWindow.classList.toggle("is-maximized");
     maximizeButton.setAttribute("aria-pressed", String(isMaximized));

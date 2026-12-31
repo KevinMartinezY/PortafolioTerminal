@@ -63,6 +63,13 @@
   font-size: 18px;
   line-height: 1;
   cursor: pointer;
+  transition: border-color 180ms ease, background-color 180ms ease, box-shadow 180ms ease;
+}
+
+.terminal-control:hover {
+  border-color: #36517c;
+  background: rgb(47 75 124 / 16%);
+  box-shadow: 0 0 7px rgb(47 75 124 / 30%);
 }
 
 .terminal-control:focus-visible,
@@ -184,5 +191,11 @@
   .terminal-prompt input {
     flex-basis: 110px;
     font-size: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .terminal-control {
+    transition: none;
   }
 }

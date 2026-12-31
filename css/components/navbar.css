@@ -1,1 +1,58 @@
-/* Navbar de la página principal: logo k a la izquierda, CV/Work/About/Contact a la derecha. */
+/* Logo del sitio: brillo verde al pasar el cursor, sin cambiar su posición. */
+#app > header [data-brand] {
+  display: inline-block;
+  transition: color 180ms ease, filter 180ms ease;
+}
+
+#app > header [data-brand]:hover,
+#app > header [data-brand]:focus-visible {
+  color: var(--verde) !important;
+  filter: drop-shadow(0 0 7px rgb(57 255 20 / 65%));
+}
+
+/* Enlaces de navegación y ventanas comparten la misma línea animada. */
+#app > header nav [data-open-cv],
+#app > header nav [data-open-window],
+.portfolio-contact-link,
+.portfolio-link {
+  position: relative;
+  display: inline-block;
+  text-decoration: none;
+}
+
+#app > header nav [data-open-cv]::after,
+#app > header nav [data-open-window]::after,
+.portfolio-contact-link::after,
+.portfolio-link::after {
+  position: absolute;
+  right: 0;
+  bottom: -3px;
+  left: 0;
+  height: 1px;
+  background: currentColor;
+  content: "";
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+#app > header nav [data-open-cv]:hover::after,
+#app > header nav [data-open-window]:hover::after,
+#app > header nav [data-open-cv]:focus-visible::after,
+#app > header nav [data-open-window]:focus-visible::after,
+.portfolio-contact-link:hover::after,
+.portfolio-contact-link:focus-visible::after,
+.portfolio-link:hover::after,
+.portfolio-link:focus-visible::after {
+  transform: scaleX(1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #app > header [data-brand],
+  #app > header nav [data-open-cv]::after,
+  #app > header nav [data-open-window]::after,
+  .portfolio-contact-link::after,
+  .portfolio-link::after {
+    transition: none;
+  }
+}

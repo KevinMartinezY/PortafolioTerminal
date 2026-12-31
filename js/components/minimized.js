@@ -1,3 +1,86 @@
+const STORAGE_KEY = "portafolio:minimized-windows:v1";
+const STORAGE_VERSION = 1;
+const restoreTypes = new Set(["terminal", "portfolio"]);
+
+function normalizeItem(item) {
+  if (
+    !item ||
+    typeof item.id !== "string" ||
+    typeof item.title !== "string" ||
+    !item.title.trim() ||
+    item.title.length > 120 ||
+    !restoreTypes.has(item.type) ||
+    typeof item.maximized !== "boolean"
+  ) {
+    return null;
+  }
+
+  if (item.type === "terminal") {
+    return item.id === "terminal"
+      ? { id: item.id, title: item.title, type: item.type, maximized: item.maximized }
+      : null;
+  }
+
+  if (
+    !/^portfolio-\d+$/.test(item.id) ||
+    typeof item.contentKey !== "string" ||
+    !/^(section:(work|about|contact)|project:[a-z0-9-]+)$/.test(item.contentKey)
+  ) {
+    return null;
+  }
+
+  return {
+    id: item.id,
+    title: item.title,
+    type: item.type,
+    contentKey: item.contentKey,
+    maximized: item.maximized
+  };
+}
+
+function readSavedItems() {
+  let serialized;
+  try {
+    serialized = window.sessionStorage.getItem(STORAGE_KEY);
+  } catch (error) {
+    console.warn("No se pudo leer el estado de ventanas de esta sesión.", error);
+    return { items: [], needsSave: false };
+  }
+
+  if (serialized === null) return { items: [], needsSave: false };
+
+  let saved;
+  try {
+    saved = JSON.parse(serialized);
+  } catch (error) {
+    console.warn("El estado guardado de ventanas está dañado y se descartará.", error);
+    return { items: [], needsSave: true };
+  }
+
+  if (!saved || saved.version !== STORAGE_VERSION || !Array.isArray(saved.items)) {
+    console.warn("El estado guardado de ventanas no es compatible y se descartará.");
+    return { items: [], needsSave: true };
+  }
+
+  const items = [];
+  const seenIds = new Set();
+  saved.items.forEach((entry) => {
+    const item = normalizeItem(entry);
+    if (!item || seenIds.has(item.id)) return;
+    seenIds.add(item.id);
+    items.push(item);
+  });
+
+  const needsSave = items.length !== saved.items.length;
+  if (needsSave) {
+    console.warn("Se descartaron pestañas minimizadas inválidas o repetidas.");
+  }
+  if (items.length > 4) {
+    console.warn("Se descartaron pestañas minimizadas por encima del máximo de cuatro.");
+  }
+  return { items: items.slice(0, 4), needsSave: needsSave || items.length > 4 };
+}
+
 // Pestañas persistentes para volver a ventanas sin perder su estado.
 export function renderMinimizedWindows() {
   return `
@@ -17,8 +100,24 @@ export function initializeMinimizedWindows(app) {
     throw new Error("No se pudo inicializar la barra de ventanas minimizadas.");
   }
 
-  const items = [];
+  const saved = readSavedItems();
+  const items = saved.items.map((item) => ({ ...item, restore: null }));
   const activeWindows = [];
+  const restorers = new Map();
+  let restorePending = false;
+
+  function persistItems() {
+    const state = {
+      version: STORAGE_VERSION,
+      items: items.map(({ restore, ...item }) => item)
+    };
+
+    try {
+      window.sessionStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch (error) {
+      console.warn("No se pudo guardar el estado de ventanas de esta sesión.", error);
+    }
+  }
 
   function showStatus(message) {
     status.textContent = message;
@@ -53,17 +152,21 @@ export function initializeMinimizedWindows(app) {
     });
   }
 
-  function add(id, title, restore) {
+  function add(id, title, restore, metadata) {
     if (items.length >= 4) {
       showStatus("Hay 4 ventanas minimizadas. Cierra la ventana abierta antes de continuar.");
       return false;
     }
-    if (items.some((item) => item.id === id)) {
-      return false;
+    if (items.some((item) => item.id === id)) return false;
+
+    const savedItem = normalizeItem({ id, title, ...metadata });
+    if (!savedItem || typeof restore !== "function") {
+      throw new Error("No se pudo guardar una pestaña minimizada válida.");
     }
 
     status.textContent = "";
-    items.push({ id, title, restore });
+    items.push({ ...savedItem, restore });
+    persistItems();
     renderItems();
     return true;
   }
@@ -79,9 +182,33 @@ export function initializeMinimizedWindows(app) {
     if (index !== -1) activeWindows.splice(index, 1);
   }
 
-  function restore(id) {
-    let index = items.findIndex((item) => item.id === id);
+  function restoreItem(id) {
+    const index = items.findIndex((item) => item.id === id);
     if (index === -1) return false;
+
+    const item = items[index];
+    const restore = item.restore || restorers.get(item.type);
+    if (!restore) {
+      console.error(`No se encontró cómo restaurar la ventana "${item.title}".`);
+      showStatus("No se pudo restaurar esa ventana.");
+      return false;
+    }
+
+    items.splice(index, 1);
+    persistItems();
+    status.textContent = "";
+    renderItems();
+
+    if (restore(item) === false) {
+      console.warn(`Se descartó el estado obsoleto de "${item.title}".`);
+      showStatus("Esa ventana ya no está disponible.");
+      return false;
+    }
+    return true;
+  }
+
+  function restore(id) {
+    if (restorePending || !items.some((item) => item.id === id)) return false;
 
     const active = activeWindows[activeWindows.length - 1];
     if (active) {
@@ -90,16 +217,36 @@ export function initializeMinimizedWindows(app) {
         return false;
       }
 
-      if (!active.minimize()) return false;
-      index = items.findIndex((item) => item.id === id);
-      if (index === -1) return false;
+      restorePending = true;
+      const minimized = active.minimize(() => {
+        restorePending = false;
+        restoreItem(id);
+      });
+      if (!minimized) {
+        restorePending = false;
+        return false;
+      }
+      return true;
     }
 
-    const [item] = items.splice(index, 1);
-    status.textContent = "";
-    renderItems();
-    item.restore();
-    return true;
+    return restoreItem(id);
+  }
+
+  function registerRestorer(type, restore) {
+    if (!restoreTypes.has(type) || typeof restore !== "function") {
+      throw new Error("Se intentó registrar una función de restauración inválida.");
+    }
+    restorers.set(type, restore);
+  }
+
+  function createId(prefix) {
+    let sequence = 1;
+    let id = `${prefix}-${sequence}`;
+    while (items.some((item) => item.id === id) || activeWindows.some((item) => item.id === id)) {
+      sequence += 1;
+      id = `${prefix}-${sequence}`;
+    }
+    return id;
   }
 
   list.addEventListener("click", (event) => {
@@ -111,5 +258,7 @@ export function initializeMinimizedWindows(app) {
     restore(tab.dataset.minimizedId);
   });
 
-  return { add, activate, deactivate, restore };
+  if (saved.needsSave) persistItems();
+  renderItems();
+  return { add, activate, deactivate, restore, registerRestorer, createId };
 }

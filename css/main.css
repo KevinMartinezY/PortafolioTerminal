@@ -4,6 +4,8 @@
 @import url('components/terminal.css');
 @import url('components/ventana.css');
 @import url('components/minimized.css');
+@import url('components/cv-dialog.css');
+@import url('components/boot-screen.css');
 @import url('pages/home.css');
 
 :root {

@@ -46,14 +46,47 @@
   outline-offset: 5px;
 }
 
+.terminal-trigger img {
+  transition: filter 220ms ease;
+}
+
+.terminal-trigger:hover img,
+.terminal-trigger:focus-visible img {
+  filter: drop-shadow(0 0 6px rgb(255 255 255 / 55%));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .terminal-trigger img {
+    transition: none;
+  }
+}
+
 /* Nota y trazo se anclan al retrato sin participar en el centrado. */
-#home > div:first-child > div {
+#home > div:first-child > .home-terminal-annotation {
   position: absolute !important;
   top: 0;
   right: calc(100% + 35px);
+  box-sizing: border-box;
+  padding: 0;
+  overflow: visible;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  line-height: normal;
+  cursor: pointer;
 }
 
-#home > div:first-child > div > span {
+#home > div:first-child > .home-terminal-annotation:focus-visible {
+  outline: none;
+}
+
+#home > div:first-child > .home-terminal-annotation:focus-visible > span {
+  text-decoration: underline;
+  text-decoration-color: var(--borde);
+  text-underline-offset: 3px;
+}
+
+#home > div:first-child > .home-terminal-annotation > span {
   top: 116px;
   left: 4px;
   transform: rotate(-48deg);
@@ -63,7 +96,32 @@
   font-size: 12px;
 }
 
-#home > div:first-child > div > svg {
+#home > div:first-child > .home-terminal-annotation > .home-terminal-arrow-mobile {
+  display: none;
+}
+
+.home-terminal-note {
+  animation: terminal-note-pulse 3.6s ease-in-out 800ms infinite;
+}
+
+@keyframes terminal-note-pulse {
+  0%,
+  100% {
+    scale: 1;
+  }
+
+  50% {
+    scale: 1.025;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-terminal-note {
+    animation: none;
+  }
+}
+
+#home > div:first-child > .home-terminal-annotation > .home-terminal-arrow {
   top: 65px;
   right: 0 !important;
   bottom: auto !important;
@@ -98,26 +156,33 @@
     height: 136px;
   }
 
-  /* La nota y la flecha se compactan junto al círculo sin desplazarlo. */
-  #home > div:first-child > div {
+  /* En móvil la nota se centra sobre el perfil y usa una flecha corta hacia abajo. */
+  #home > div:first-child > .home-terminal-annotation {
     top: 0;
     right: auto;
-    left: calc(80px - 50vw);
-    width: 150px !important;
-    height: 130px !important;
+    left: 50%;
+    width: 0 !important;
+    height: 0 !important;
   }
 
-  #home > div:first-child > div > span {
-    top: 110px;
+  #home > div:first-child > .home-terminal-annotation > span {
+    top: -66px;
     left: 0;
+    transform: translateX(-50%) rotate(-8deg);
+    transform-origin: center;
     font-size: 10px;
   }
 
-  #home > div:first-child > div > svg {
-    top: 35px;
+  #home > div:first-child > .home-terminal-annotation > .home-terminal-arrow {
+    display: none;
+  }
+
+  #home > div:first-child > .home-terminal-annotation > .home-terminal-arrow-mobile {
+    display: block;
+    top: -36px;
     right: auto !important;
+    bottom: auto !important;
     left: 0;
-    width: 90px;
-    height: auto;
+    transform: translateX(-50%);
   }
 }

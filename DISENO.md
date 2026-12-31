@@ -10,7 +10,7 @@ Estilo: oscuro siempre, sin modo claro. Limpio, fluido, moderno, no saturado. Az
 - Centro: foto circular de perfil. A su izquierda, flecha curva con texto inclinado "Click here to enter to terminal !!!" apuntando al perfil.
 - Debajo del perfil: "Kevin Martinez" grande, "Java Full Stack Developer" más chico.
 - Abajo a la izquierda: iconos GitHub, LinkedIn, correo, teléfono.
-- CV con `href="#"` por ahora; su interfaz será diferente y no se toca por mientras.
+- CV conserva `href="#"` y abre una confirmación visual para descargar `assets/CV.pdf`, con opciones **Sí** y **No**.
 
 ## Frame 2 — Terminal (Interface v2 - 6)
 - Fondo negro, redes y teléfono abajo a la izquierda se mantienen.
