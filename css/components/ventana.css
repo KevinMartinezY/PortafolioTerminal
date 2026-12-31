@@ -42,9 +42,10 @@
 }
 
 .portfolio-titlebar {
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
+  position: relative;
+  display: flex;
   align-items: center;
+  justify-content: center;
   width: 98%;
   min-height: 42px;
   margin: 0 auto 18px;
@@ -55,21 +56,29 @@
 }
 
 .portfolio-logo {
+  position: absolute;
+  left: 14px;
   width: 24px;
   height: 28px;
 }
 
 .portfolio-titlebar h2 {
+  min-width: 0;
+  max-width: calc(100% - 160px);
+  overflow: hidden;
   margin: 0;
   color: var(--texto-suave);
   font-size: 1rem;
   font-weight: 400;
+  text-overflow: ellipsis;
   text-align: center;
+  white-space: nowrap;
 }
 
 .portfolio-controls {
+  position: absolute;
+  right: 14px;
   display: flex;
-  justify-self: end;
   align-items: center;
   gap: 8px;
 }
@@ -112,7 +121,7 @@
   gap: 16px;
   height: min(52vh, 480px);
   min-height: 320px;
-  padding: 26px 32px;
+  padding: 24px 32px;
   overflow: auto;
   border: 2px solid #aaa;
   border-radius: clamp(42px, 9vw, 72px);
@@ -129,16 +138,11 @@
   min-height: 0;
 }
 
-.portfolio-window-body:not(.is-explorer) {
-  padding-top: 14px;
-  padding-bottom: 38px;
-}
-
 .portfolio-window-body.has-video {
   gap: 18px;
   height: min(74vh, 680px);
   min-height: 0;
-  padding: 18px clamp(20px, 4vw, 48px) 28px;
+  padding: 24px 32px;
   overflow-x: hidden;
   overflow-y: auto;
 }
@@ -177,7 +181,7 @@
   gap: 14px;
   height: min(74vh, 680px);
   min-height: 0;
-  padding: 18px clamp(20px, 4vw, 48px) 24px;
+  padding: 24px 32px;
   overflow-x: hidden;
 }
 
@@ -235,11 +239,24 @@
 }
 
 .portfolio-window-body.is-explorer {
-  padding: 48px 56px;
+  padding: 24px 32px;
 }
 
 .portfolio-window-body.is-explorer .portfolio-window-content {
-  display: block;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.portfolio-window-body.is-explorer .portfolio-copy {
+  align-self: center;
+  width: 100%;
+  padding: 0;
+  text-align: center;
+}
+
+.portfolio-window-body.is-explorer .portfolio-copy > p {
+  flex: 0 0 auto;
 }
 
 .portfolio-window-body.is-explorer .portfolio-demo {
@@ -263,7 +280,7 @@
   flex-direction: column;
   align-self: stretch;
   min-width: 0;
-  padding: 0 0 28px;
+  padding: 0;
 }
 
 .portfolio-copy > p {
@@ -305,11 +322,14 @@
 }
 
 .portfolio-window-body.is-explorer .portfolio-project-list {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
-  justify-items: start;
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
   gap: 28px 20px;
-  margin-top: 36px;
+  width: 100%;
+  margin-top: 24px;
 }
 
 .portfolio-window-links {
@@ -429,6 +449,19 @@
   .portfolio-titlebar {
     min-height: 38px;
     margin-bottom: 14px;
+    padding: 4px 10px;
+  }
+
+  .portfolio-logo {
+    left: 10px;
+  }
+
+  .portfolio-titlebar h2 {
+    max-width: min(108px, calc(100% - 188px));
+  }
+
+  .portfolio-controls {
+    right: 6px;
   }
 
   .portfolio-window-body {
@@ -490,11 +523,12 @@
   }
 
   .portfolio-window-body.is-explorer {
-    padding: 32px 24px;
+    padding: 20px 16px;
   }
 
   .portfolio-window-body.is-explorer .portfolio-window-content {
-    display: block;
+    display: flex;
+    align-items: center;
   }
 
   .portfolio-copy {

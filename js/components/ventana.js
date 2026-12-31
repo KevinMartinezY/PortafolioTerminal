@@ -28,7 +28,7 @@ export function renderVentana() {
               <a id="portfolio-window-link" class="portfolio-link" href="#" hidden></a>
             </div>
             <div class="portfolio-demo">
-              <video id="portfolio-demo-frame" controls preload="metadata" autoplay playsinline hidden></video>
+              <video id="portfolio-demo-frame" controls preload="metadata" autoplay playsinline loop hidden></video>
               <img id="portfolio-window-image" class="portfolio-window-image" alt="" hidden>
               <div id="portfolio-demo-placeholder" class="portfolio-demo-placeholder">Demostración en video</div>
             </div>
@@ -79,6 +79,8 @@ export function initializeVentana(app, minimizedWindows, openCVDialog) {
   let activeWindowId = null;
   let jsDosRuntimePromise = null;
   let jsDosStylesPromise = null;
+  let jsDosStylesheet = null;
+  let rejectJsDosStylesLoad = null;
   let doomPlayer = null;
   let doomGeneration = 0;
   let doomStopPromise = Promise.resolve();
@@ -87,11 +89,17 @@ export function initializeVentana(app, minimizedWindows, openCVDialog) {
   let trackedAudioContextConstructor = null;
   let doomAudioUnlockRequested = false;
   const doomAudioContexts = new Set();
-  const gameShadow = gamePlayer.attachShadow({ mode: "open" });
+  const doomWASDKeys = new Map([
+    ["KeyW", ["ArrowUp", 38]],
+    ["KeyS", ["ArrowDown", 40]],
+    ["KeyA", ["ArrowLeft", 37]],
+    ["KeyD", ["ArrowRight", 39]]
+  ]);
+  const translatedDoomKeys = new WeakSet();
   const gamePlayerMount = document.createElement("div");
   gamePlayerMount.className = "jsdos-mount";
   gamePlayerMount.setAttribute("part", "player");
-  gameShadow.append(gamePlayerMount);
+  gamePlayer.append(gamePlayerMount);
   let gameUiObserver = null;
 
   function localizeJsDosUi() {
@@ -101,7 +109,7 @@ export function initializeVentana(app, minimizedWindows, openCVDialog) {
       ["Use slider on the left to change sensitivity", "Usa el control lateral para ajustar la sensibilidad"]
     ]);
 
-    gameShadow.querySelectorAll("div").forEach((element) => {
+    gamePlayer.querySelectorAll("div").forEach((element) => {
       const text = element.textContent.trim();
       const sensitivity = text.match(/^(?:Current sensitivity|Sensibilidad actual):\s*([0-9.]+)(?::\s*[0-9.]+)?$/);
       const translated = translations.get(text) ||
@@ -113,7 +121,7 @@ export function initializeVentana(app, minimizedWindows, openCVDialog) {
   function observeJsDosUi() {
     if (gameUiObserver) return;
     gameUiObserver = new MutationObserver(localizeJsDosUi);
-    gameUiObserver.observe(gameShadow, { childList: true, subtree: true, characterData: true });
+    gameUiObserver.observe(gamePlayer, { childList: true, subtree: true, characterData: true });
     localizeJsDosUi();
   }
 
@@ -123,13 +131,16 @@ export function initializeVentana(app, minimizedWindows, openCVDialog) {
   }
 
   function resumeDoomAudioContext(audioContext) {
-    if (audioContext.state === "running" || audioContext.state === "closed") return;
+    if (audioContext.state === "running" || audioContext.state === "closed") {
+      return Promise.resolve(audioContext.state);
+    }
 
     try {
-      Promise.resolve(audioContext.resume()).then(() => {
+      return Promise.resolve(audioContext.resume()).then(() => {
         if (audioContext.state === "running" && gameStatus.textContent === "Haz clic en el juego para activar el sonido.") {
           gameStatus.textContent = "";
         }
+        return audioContext.state;
       }).catch((error) => {
         if (error.name !== "NotAllowedError") {
           console.error("No se pudo reanudar el audio de DOOM.", error);
@@ -137,18 +148,20 @@ export function initializeVentana(app, minimizedWindows, openCVDialog) {
         if (currentContent?.game === "doom" && !overlay.hidden) {
           gameStatus.textContent = "Haz clic en el juego para activar el sonido.";
         }
+        return audioContext.state;
       });
     } catch (error) {
       console.error("No se pudo reanudar el audio de DOOM.", error);
       if (currentContent?.game === "doom" && !overlay.hidden) {
         gameStatus.textContent = "Haz clic en el juego para activar el sonido.";
       }
+      return Promise.resolve(audioContext.state);
     }
   }
 
   function requestDoomAudioUnlock() {
     doomAudioUnlockRequested = true;
-    doomAudioContexts.forEach(resumeDoomAudioContext);
+    return Promise.all([...doomAudioContexts].map(resumeDoomAudioContext));
   }
 
   function trackDoomAudioContexts() {
@@ -164,7 +177,7 @@ export function initializeVentana(app, minimizedWindows, openCVDialog) {
       construct(target, args, newTarget) {
         const audioContext = Reflect.construct(target, args, newTarget);
         doomAudioContexts.add(audioContext);
-        if (doomAudioUnlockRequested) resumeDoomAudioContext(audioContext);
+        if (doomAudioUnlockRequested) void resumeDoomAudioContext(audioContext);
         return audioContext;
       }
     });
@@ -201,8 +214,40 @@ export function initializeVentana(app, minimizedWindows, openCVDialog) {
     }));
   }
 
-  gameShadow.addEventListener("pointerdown", requestDoomAudioUnlock, true);
-  gameShadow.addEventListener("keydown", requestDoomAudioUnlock, true);
+  gamePlayer.addEventListener("pointerdown", requestDoomAudioUnlock, true);
+  gamePlayer.addEventListener("keydown", requestDoomAudioUnlock, true);
+
+  function translateDoomMovement(event) {
+    if (
+      translatedDoomKeys.has(event) || currentContent?.game !== "doom" || overlay.hidden ||
+      event.isComposing || event.ctrlKey || event.altKey || event.metaKey
+    ) {
+      return;
+    }
+
+    const [key, keyCode] = doomWASDKeys.get(event.code) || [];
+    if (!key) return;
+
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    const translatedEvent = new KeyboardEvent(event.type, {
+      key,
+      code: key,
+      bubbles: true,
+      cancelable: true,
+      repeat: event.repeat,
+      shiftKey: event.shiftKey
+    });
+    Object.defineProperties(translatedEvent, {
+      keyCode: { value: keyCode },
+      which: { value: keyCode }
+    });
+    translatedDoomKeys.add(translatedEvent);
+    gamePlayer.dispatchEvent(translatedEvent);
+  }
+
+  document.addEventListener("keydown", translateDoomMovement, true);
+  document.addEventListener("keyup", translateDoomMovement, true);
 
   function loadJsDosRuntime() {
     if (typeof window.Dos === "function") return Promise.resolve(window.Dos);
@@ -238,16 +283,29 @@ export function initializeVentana(app, minimizedWindows, openCVDialog) {
       const stylesheet = document.createElement("link");
       stylesheet.rel = "stylesheet";
       stylesheet.href = "https://v8.js-dos.com/latest/js-dos.css";
+      jsDosStylesheet = stylesheet;
+      rejectJsDosStylesLoad = reject;
       stylesheet.addEventListener("load", resolve, { once: true });
       stylesheet.addEventListener("error", () => {
         jsDosStylesPromise = null;
+        jsDosStylesheet = null;
+        rejectJsDosStylesLoad = null;
         stylesheet.remove();
         reject(new Error("No se pudieron cargar los estilos de js-dos."));
       }, { once: true });
-      gameShadow.prepend(stylesheet);
+      document.head.append(stylesheet);
     });
 
     return jsDosStylesPromise;
+  }
+
+  function releaseJsDosStyles() {
+    const rejectPendingLoad = rejectJsDosStylesLoad;
+    rejectJsDosStylesLoad = null;
+    jsDosStylesheet?.remove();
+    jsDosStylesheet = null;
+    jsDosStylesPromise = null;
+    rejectPendingLoad?.(new Error("Se canceló la carga de estilos de js-dos."));
   }
 
   async function startDoomPlayer() {
@@ -282,7 +340,7 @@ export function initializeVentana(app, minimizedWindows, openCVDialog) {
         onEvent: (event, ci) => {
           if (generation !== doomGeneration) return;
           if (event === "ci-ready") {
-            gameStatus.textContent = "";
+            gameStatus.textContent = "Haz clic en el juego para activar el sonido.";
             ci?.events().onMessage((type, ...messages) => {
               const message = messages.map(String).join(" ");
               if (type !== "error" || /^\[LOG_[A-Z0-9_]+\]/.test(message)) return;
@@ -309,6 +367,7 @@ export function initializeVentana(app, minimizedWindows, openCVDialog) {
         });
       } else {
         await releaseDoomAudioContexts();
+        releaseJsDosStyles();
       }
       gamePlayerMount.replaceChildren();
       gameStatus.textContent = "No se pudo cargar DOOM. Verifica tu conexión y vuelve a abrir la ventana.";
@@ -323,7 +382,7 @@ export function initializeVentana(app, minimizedWindows, openCVDialog) {
     if (!player) {
       disconnectJsDosUiObserver();
       gamePlayerMount.replaceChildren();
-      doomStopPromise = releaseDoomAudioContexts();
+      doomStopPromise = releaseDoomAudioContexts().finally(releaseJsDosStyles);
       return doomStopPromise;
     }
 
@@ -332,7 +391,7 @@ export function initializeVentana(app, minimizedWindows, openCVDialog) {
       .then(() => gamePlayerMount.replaceChildren())
       .finally(() => {
         disconnectJsDosUiObserver();
-        return releaseDoomAudioContexts();
+        return releaseDoomAudioContexts().finally(releaseJsDosStyles);
       });
     return doomStopPromise;
   }
@@ -432,8 +491,12 @@ export function initializeVentana(app, minimizedWindows, openCVDialog) {
     game.hidden = content.game !== "doom";
     projectList.hidden = !content.showDesktop && !content.showProjects;
     backButton.hidden = currentOrigin === "home" ||
-      (content.showDesktop ? !currentDirectory : false);
-    backButton.textContent = currentOrigin === "terminal" ? "← Terminal" : "← Escritorio";
+      (currentOrigin !== "terminal" && content.showDesktop && !currentDirectory);
+    backButton.textContent = currentOrigin === "terminal"
+      ? "← Terminal"
+      : content.showDesktop || !currentDirectory
+        ? "← Escritorio"
+        : `← ${currentDirectory}`;
 
     if (content.showDesktop) {
       renderDesktopEntries();
@@ -478,6 +541,7 @@ export function initializeVentana(app, minimizedWindows, openCVDialog) {
       videoFrame.src = content.video;
       videoFrame.setAttribute("aria-label", `Video de demostración: ${content.title}`);
       videoFrame.autoplay = true;
+      videoFrame.loop = true;
       videoFrame.muted = false;
       videoFrame.controls = true;
       videoFrame.playsInline = true;
@@ -516,6 +580,15 @@ export function initializeVentana(app, minimizedWindows, openCVDialog) {
     }
   }
 
+  function setWindowContent(content) {
+    currentContent = content;
+    windowBody.classList.toggle("is-explorer", Boolean(content.showDesktop || content.showProjects));
+    windowBody.classList.toggle("has-video", Boolean(content.video));
+    windowBody.classList.toggle("has-game", content.game === "doom");
+    windowBody.classList.toggle("is-text-only", Boolean(content.textOnly));
+    showContent(content);
+  }
+
   function getContentKey(content) {
     const section = Object.entries(windowData).find(([, value]) => value === content);
     if (section) return `section:${section[0]}`;
@@ -540,8 +613,6 @@ export function initializeVentana(app, minimizedWindows, openCVDialog) {
     if (!["home", "terminal", "desktop"].includes(origin)) {
       throw new Error(`Origen de ventana desconocido: "${origin}".`);
     }
-    if (content.game === "doom") requestDoomAudioUnlock();
-
     if (overlay.hidden) {
       returnFocus = opener instanceof HTMLElement ? opener : null;
       activeWindowId = restoredId || minimizedWindows.createId("portfolio");
@@ -550,14 +621,9 @@ export function initializeVentana(app, minimizedWindows, openCVDialog) {
         maximizeButton.setAttribute("aria-pressed", String(wasMaximized));
       }
     }
-    currentContent = content;
-    currentDirectory = content.showDesktop ? restoredDirectory : "";
+    currentDirectory = origin === "desktop" ? restoredDirectory : "";
     currentOrigin = origin;
-    windowBody.classList.toggle("is-explorer", Boolean(content.showDesktop || content.showProjects));
-    windowBody.classList.toggle("has-video", Boolean(content.video));
-    windowBody.classList.toggle("has-game", content.game === "doom");
-    windowBody.classList.toggle("is-text-only", Boolean(content.textOnly));
-    showContent(content);
+    setWindowContent(content);
     overlay.hidden = false;
     app.classList.add("portfolio-window-open");
     windowElement.style.pointerEvents = "";
@@ -630,7 +696,7 @@ export function initializeVentana(app, minimizedWindows, openCVDialog) {
       contentKey,
       origin: snapshot.origin,
       maximized: snapshot.wasMaximized,
-      ...(snapshot.content.showDesktop ? { directory: snapshot.directory } : {})
+      ...(snapshot.directory ? { directory: snapshot.directory } : {})
     });
 
     if (!added) return false;
@@ -707,9 +773,9 @@ export function initializeVentana(app, minimizedWindows, openCVDialog) {
     if (fileEntry) {
       const action = fileEntry.dataset.desktopAction;
       if (Object.hasOwn(windowData, action)) {
-        openPortfolioWindow(windowData[action], fileEntry);
+        openPortfolioWindow(windowData[action], fileEntry, null, false, currentDirectory, currentOrigin);
       } else if (action === "doom") {
-        openPortfolioWindow(projectData.doom, fileEntry);
+        openPortfolioWindow(projectData.doom, fileEntry, null, false, currentDirectory, currentOrigin);
       } else if (action === "cv") {
         openCVDialog();
       } else {
@@ -724,11 +790,23 @@ export function initializeVentana(app, minimizedWindows, openCVDialog) {
     if (!Object.hasOwn(projectData, entry.dataset.projectId)) {
       throw new Error(`No existe el proyecto "${entry.dataset.projectId}".`);
     }
-    openPortfolioWindow(projectData[entry.dataset.projectId]);
+    openPortfolioWindow(
+      projectData[entry.dataset.projectId],
+      entry,
+      null,
+      false,
+      currentDirectory,
+      currentOrigin
+    );
   });
 
   backButton.addEventListener("click", () => {
     if (currentOrigin === "home") return;
+
+    if (currentOrigin === "terminal") {
+      closePortfolioWindow();
+      return;
+    }
 
     if (currentContent?.showDesktop && currentDirectory) {
       currentDirectory = "";
@@ -736,12 +814,11 @@ export function initializeVentana(app, minimizedWindows, openCVDialog) {
       return;
     }
 
-    if (currentOrigin === "terminal") {
-      closePortfolioWindow();
+    if (!currentContent?.showDesktop) {
+      currentDirectory = currentOrigin === "desktop" ? currentDirectory : "";
+      setWindowContent(windowData.work);
       return;
     }
-
-    openPortfolioWindow(windowData.work, backButton);
   });
 
   link.addEventListener("click", (event) => {
@@ -759,6 +836,5 @@ export function initializeVentana(app, minimizedWindows, openCVDialog) {
     const isMaximized = windowElement.classList.toggle("is-maximized");
     maximizeButton.setAttribute("aria-pressed", String(isMaximized));
   });
-
   return openPortfolioWindow;
 }

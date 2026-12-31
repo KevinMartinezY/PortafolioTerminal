@@ -84,7 +84,7 @@
   flex-direction: column;
   height: min(52vh, 480px);
   min-height: 280px;
-  padding: 38px 26px;
+  padding: 24px;
   overflow-y: auto;
   border: 2px solid #aaa;
   border-radius: clamp(42px, 9vw, 72px);
@@ -120,19 +120,15 @@
   background: transparent;
   color: var(--texto-suave);
   font: inherit;
-  cursor: pointer;
+  cursor: default;
 }
 
 .terminal-directory {
   color: var(--texto);
-  text-decoration: underline;
-  text-underline-offset: 3px;
 }
 
 .terminal-entry:hover {
-  color: var(--texto);
-  text-decoration: underline;
-  text-underline-offset: 3px;
+  color: var(--texto-suave);
 }
 
 .terminal-prompt {
@@ -193,7 +189,7 @@
   .terminal-screen {
     height: min(54vh, 420px);
     min-height: 220px;
-    padding: 24px 18px;
+    padding: 20px;
     border-radius: 36px;
     font-size: 12px;
   }

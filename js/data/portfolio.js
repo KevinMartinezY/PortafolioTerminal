@@ -8,7 +8,7 @@ export const projectData = {
   },
   doom: {
     title: "doom.exe",
-    description: "Controles: flechas para moverte, Ctrl para disparar, Espacio para abrir puertas, Shift para correr y Esc para el menú. En móvil se juega mejor con teclado.",
+    description: "Controles: W/A/S/D o flechas para moverte y girar, Ctrl para disparar, Espacio para abrir puertas, Shift para correr y Esc para el menú. En móvil se juega mejor con teclado.",
     game: "doom",
     textOnly: true
   }

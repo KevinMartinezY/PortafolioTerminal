@@ -114,16 +114,21 @@ export function initializeTerminal(app, openPortfolioWindow, minimizedWindows) {
 
     entries.forEach((item) => {
       const name = item.type === "project" ? item.id : item.name;
-      const entry = document.createElement("button");
+      const entry = document.createElement("span");
       entry.className = `terminal-entry terminal-${item.type}`;
-      entry.type = "button";
-      entry.dataset.terminalCommand = item.type === "directory"
-        ? `cd ${name}`
-        : item.type === "project"
-          ? `open ${name}`
-          : item.action === "doom"
-            ? "doom"
-          : `cat ${name}`;
+      /*
+       * Kevin desactivó los accesos directos de `ls`; restaura este botón y el
+       * listener inferior si decide volver a permitirlos.
+       * const entry = document.createElement("button");
+       * entry.type = "button";
+       * entry.dataset.terminalCommand = item.type === "directory"
+       *   ? `cd ${name}`
+       *   : item.type === "project"
+       *     ? `open ${name}`
+       *     : item.action === "doom"
+       *       ? "doom"
+       *       : `cat ${name}`;
+       */
       entry.textContent = item.type === "directory" ? `${name}/` : name;
       listing.append(entry);
     });
@@ -438,20 +443,21 @@ export function initializeTerminal(app, openPortfolioWindow, minimizedWindows) {
     completeInput();
   });
 
-  terminalOutput.addEventListener("click", (event) => {
-    if (!(event.target instanceof Element)) return;
-
-    const entry = event.target.closest("[data-terminal-command]");
-    if (!entry) return;
-
-    const command = entry.dataset.terminalCommand;
-    if (!command) return;
-
-    appendCommand(command);
-    runCommand(command);
-    terminalInput.focus();
-    terminalScreen.scrollTop = terminalScreen.scrollHeight;
-  });
+  /*
+   * Kevin decidió que `ls` se opera escribiendo comandos, no haciendo clic.
+   * Reactiva este listener junto con el botón de `printListing` si cambia de opinión.
+   * terminalOutput.addEventListener("click", (event) => {
+   *   if (!(event.target instanceof Element)) return;
+   *   const entry = event.target.closest("[data-terminal-command]");
+   *   if (!entry) return;
+   *   const command = entry.dataset.terminalCommand;
+   *   if (!command) return;
+   *   appendCommand(command);
+   *   runCommand(command);
+   *   terminalInput.focus();
+   *   terminalScreen.scrollTop = terminalScreen.scrollHeight;
+   * });
+   */
 
   closeButton.addEventListener("click", closeTerminal);
   minimizeButton.addEventListener("click", () => minimizeTerminal());
